@@ -45,11 +45,20 @@ public partial class App : Application
             var registryService = new RegistryService();
             var jdkScanner = new JdkScanner(registryService, configService);
             var environmentService = new EnvironmentService();
+            var viewModel = new MainViewModel(jdkScanner, environmentService, configService);
 
             // 创建主窗口
-            var mainWindow = new Views.MainWindow(
-                new MainViewModel(jdkScanner, environmentService, configService)
-            );
+            var mainWindow = new Views.MainWindow(viewModel);
+            MainWindow = mainWindow;
+
+            EventHandler? onContentRendered = null;
+            onContentRendered = async (_, _) =>
+            {
+                mainWindow.ContentRendered -= onContentRendered;
+                await viewModel.InitializeAsync();
+            };
+            mainWindow.ContentRendered += onContentRendered;
+
             mainWindow.Show();
         }
         catch (Exception ex)

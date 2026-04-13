@@ -42,26 +42,18 @@ public class JdkScanner
     public void InitializeConfig()
     {
         var config = _configService.LoadConfig();
+        var currentJavaHome = GetCurrentJavaHome();
+        var configExists = File.Exists(_configService.GetConfigPath());
+        var shouldSave = !configExists;
 
-        // 如果配置文件为空，扫描系统 JDK 并保存
-        if (config.JdkPaths.Count == 0)
+        if (currentJavaHome != null && config.CurrentJavaHome != currentJavaHome)
         {
-            var jdks = ScanAllJdks();
-            foreach (var jdk in jdks)
-            {
-                if (!config.JdkPaths.Contains(jdk.Path))
-                {
-                    config.JdkPaths.Add(jdk.Path);
-                }
-            }
+            config.CurrentJavaHome = currentJavaHome;
+            shouldSave = true;
+        }
 
-            // 保存当前 JAVA_HOME
-            var currentJavaHome = GetCurrentJavaHome();
-            if (currentJavaHome != null)
-            {
-                config.CurrentJavaHome = currentJavaHome;
-            }
-
+        if (shouldSave)
+        {
             _configService.SaveConfig(config);
         }
     }
@@ -88,11 +80,11 @@ public class JdkScanner
         {
             if (!jdks.ContainsKey(path) && IsValidJdk(path))
             {
-                var jdkInfo = CreateJdkInfo(path, JdkSourceType.Manual);
-                if (jdkInfo != null)
+                jdks[path] = new JdkInfo
                 {
-                    jdks[path] = jdkInfo;
-                }
+                    Path = path,
+                    SourceType = JdkSourceType.Manual
+                };
             }
         }
 
@@ -119,11 +111,11 @@ public class JdkScanner
                     {
                         if (!jdks.ContainsKey(dir))
                         {
-                            var jdkInfo = CreateJdkInfo(dir, JdkSourceType.PathScan);
-                            if (jdkInfo != null)
+                            jdks[dir] = new JdkInfo
                             {
-                                jdks[dir] = jdkInfo;
-                            }
+                                Path = dir,
+                                SourceType = JdkSourceType.PathScan
+                            };
                         }
                     }
                 }
